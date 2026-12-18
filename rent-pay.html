@@ -293,7 +293,7 @@
       </div>
 
       <!-- Shown for Start -->
-      <div id="signTerms" class="hidden">
+      <div id="signTerms">
         <div class="agreement" id="ownerAgreement"><button type="button" class="agree-toggle" aria-expanded="false" aria-controls="ownerAgreementBody" onclick="toggleAgreement(this)"><span class="agree-label">View Terms and Conditions</span><span class="agree-sign" aria-hidden="true">+</span></button><div class="agree-body hidden" id="ownerAgreementBody"><div class="agree-scroll" id="ownerAgreementText"><h3>Landlord Enrollment &amp; ACH Authorization Agreement</h3>
 <p>ReLISTO Rent Pay is an optional service available to qualifying ReLISTO landlords that facilitates electronic rental payments directly to their designated bank accounts.</p>
 <h4>1. Purpose and Scope of Service</h4>
@@ -391,8 +391,9 @@
         <label for="ownerSignDate">Date</label>
         <input type="text" id="ownerSignDate" readonly tabindex="-1" style="background:#f3f5f4;" />
       </div>
-      <div id="ownerAcceptBlock" class="hidden">
-        <div class="field" id="f-ownerFee">
+      </div>
+      <div id="ownerAcceptBlock">
+        <div class="field hidden" id="f-ownerFee">
           <label class="accept"><input type="checkbox" id="ownerFee" /> <span>I expressly authorize recurring annual ACH withdrawals from my designated bank account for the Rent Pay service fee of <strong>$42 per enrolled rental unit</strong>, as described in section 5 of the Terms and Conditions.</span></label>
           <span class="errmsg">Please authorize the annual service fee.</span>
         </div>
@@ -400,7 +401,6 @@
           <label class="accept"><input type="checkbox" id="ownerAccept" /> <span>I have read and accept the <a href="#" onclick="openAgreement('owner');return false;">Terms and Conditions</a> (Landlord Enrollment &amp; ACH Authorization Agreement).</span></label>
           <span class="errmsg">Please accept the Terms and Conditions.</span>
         </div>
-      </div>
       </div>
 
       </div>
@@ -606,7 +606,7 @@
             </dl>
           </div>
         </div>
-        <div id="tAgreeBlock" class="hidden">
+        <div id="tAgreeBlock">
           <div class="agreement" id="tenantAgreement"><button type="button" class="agree-toggle" aria-expanded="false" aria-controls="tenantAgreementBody" onclick="toggleAgreement(this)"><span class="agree-label">View Terms and Conditions</span><span class="agree-sign" aria-hidden="true">+</span></button><div class="agree-body hidden" id="tenantAgreementBody"><div class="agree-scroll" id="tenantAgreementText"><h3>Tenant Enrollment &amp; Recurring ACH Authorization Agreement</h3>
 <p>ReLISTO Rent Pay is an optional electronic payment service that allows tenants to make rental payments directly to their landlord's designated bank account.</p>
 <h4>1. Voluntary Participation</h4>
@@ -676,7 +676,7 @@
             <span class="errmsg">Please enter the date.</span>
           </div>
         </div>
-        <div class="field hidden" id="f-tAccept">
+        <div class="field" id="f-tAccept">
           <label class="accept"><input type="checkbox" id="tAccept" /> <span>I have read and accept the <a href="#" onclick="openAgreement('tenant');return false;">Terms and Conditions</a> (Tenant Enrollment &amp; Recurring ACH Authorization Agreement).</span></label>
           <span class="errmsg">Please accept the Terms and Conditions.</span>
         </div>
@@ -729,8 +729,7 @@
   function onActionChange() {
     const a = radioVal('action'), contact = CONTACT_ACTIONS.includes(a);
     $('bankBlock').classList.toggle('hidden', !BANK_ACTIONS.includes(a));
-    $('signTerms').classList.toggle('hidden', !BANK_ACTIONS.includes(a));
-    $('ownerAcceptBlock').classList.toggle('hidden', !BANK_ACTIONS.includes(a));
+    $('f-ownerFee').classList.toggle('hidden', !BANK_ACTIONS.includes(a));   // the $42 fee applies when enrolling
     $('tenantBlock').classList.toggle('hidden', a !== 'Stop Rent Pay');
     $('cancelBlock').classList.toggle('hidden', a !== 'Stop Rent Pay');
     $('modifyBlock').classList.toggle('hidden', a !== 'Modify Current Payment Plan');
@@ -823,10 +822,8 @@
       check('printName', !!$('printName').value.trim(), 'Print Name');
       check('signature', signed, 'Signature');
     }
-    if (BANK_ACTIONS.includes(a)) {
-      check('ownerFee', $('ownerFee').checked, 'Annual service fee authorization');
-      check('ownerAccept', $('ownerAccept').checked, 'Accept the Terms and Conditions');
-    }
+    if (BANK_ACTIONS.includes(a)) check('ownerFee', $('ownerFee').checked, 'Annual service fee authorization');
+    check('ownerAccept', $('ownerAccept').checked, 'Accept the Terms and Conditions');
     return bad;
   }
 
@@ -949,8 +946,8 @@
     }
     rows.push(['Email of My ReLISTO Agent', v('agentEmail')]);
     if (!CONTACT_ACTIONS.includes(a)) rows.push(['Full Legal Name', v('printName')], ['Date Signed', $('ownerSignDate').value]);
-    if (BANK_ACTIONS.includes(a)) rows.push(
-      ['Annual Service Fee', $('ownerFee').checked ? 'Authorized: recurring annual ACH withdrawal of $42 per enrolled rental unit' : 'Not authorized'],
+    if (BANK_ACTIONS.includes(a)) rows.push(['Annual Service Fee', $('ownerFee').checked ? 'Authorized: recurring annual ACH withdrawal of $42 per enrolled rental unit' : 'Not authorized']);
+    rows.push(
       ['Terms and Conditions', $('ownerAccept').checked ? 'Accepted: Landlord Enrollment & ACH Authorization Agreement (full text below)' : 'Not accepted']);
     return rows;
   }
@@ -997,7 +994,7 @@
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(26, 42, 36); doc.text(lines, M + labelW, y + 15);
       y += h;
     });
-    if (BANK_ACTIONS.includes(radioVal('action'))) y = pdfAgreement(doc, 'ownerAgreementText', y + 10, 'TERMS AND CONDITIONS ACCEPTED');
+    y = pdfAgreement(doc, 'ownerAgreementText', y + 10, 'TERMS AND CONDITIONS ACCEPTED');
     // Signature (Start / Stop only)
     if (signed && !CONTACT_ACTIONS.includes(radioVal('action'))) {
     if (y + 130 > H - 40) { doc.addPage(); y = 60; }
@@ -1034,8 +1031,8 @@
   window.toggleAgreement = toggleAgreement; window.openAgreement = openAgreement;
   function needsAcceptance() {
     const role = radioVal('role');
-    if (role === 'owner' && BANK_ACTIONS.includes(radioVal('action'))) return !($('ownerAccept').checked && $('ownerFee').checked);
-    if (role === 'tenant' && tHasBank()) return !$('tAccept').checked;
+    if (role === 'owner') return !$('ownerAccept').checked || (BANK_ACTIONS.includes(radioVal('action')) && !$('ownerFee').checked);
+    if (role === 'tenant') return !$('tAccept').checked;
     return false;
   }
   function updateSubmitState() {
@@ -1147,8 +1144,6 @@
     $('tModifyBlock').classList.toggle('hidden', !tIsModify());
     $('f-tModifyDate').classList.toggle('hidden', !tIsModify());
     $('tSignTermsModify').classList.toggle('hidden', !(tIsModify() || tIsStop()));   // same text for Modify and Stop
-    $('tAgreeBlock').classList.toggle('hidden', !tHasBank());
-    $('f-tAccept').classList.toggle('hidden', !tHasBank());
     updateSubmitState();
     $('tStopBlock').classList.toggle('hidden', !tIsStop());
   }
@@ -1246,7 +1241,7 @@
     check('tSignature', tSigned, 'Authorized Signature');
     check('tTyped', !!v('tTyped'), 'Type Name');
     check('tDate', !!v('tDate'), 'Date of Signature');
-    if (tHasBank()) check('tAccept', $('tAccept').checked, 'Accept the Terms and Conditions');
+    check('tAccept', $('tAccept').checked, 'Accept the Terms and Conditions');
     return bad;
   }
   function tAnswers(full) {
@@ -1287,7 +1282,7 @@
       ['Agent', sel.value ? sel.options[sel.selectedIndex].textContent : 'Not selected'],
       ['Full Legal Name', v('tTyped')],
       ['Date of Signature', m + '/' + d + '/' + y],
-      ...(tHasBank() ? [['Terms and Conditions', $('tAccept').checked ? 'Accepted: Tenant Enrollment & Recurring ACH Authorization Agreement (full text below)' : 'Not accepted']] : []),
+      ['Terms and Conditions', $('tAccept').checked ? 'Accepted: Tenant Enrollment & Recurring ACH Authorization Agreement (full text below)' : 'Not accepted'],
       ...(tIsStart() ? [['How to cancel', 'Return to the Rent Pay form and choose "Stop Rent Pay"']] : []),
     ];
   }
@@ -1315,8 +1310,8 @@
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(26, 42, 36); doc.text(lines, M + labelW, y + 15);
       y += h;
     });
-    if (tHasBank()) y = pdfAgreement(doc, 'tenantAgreementText', y + 10, 'TERMS AND CONDITIONS ACCEPTED');
-    else {
+    y = pdfAgreement(doc, 'tenantAgreementText', y + 10, 'TERMS AND CONDITIONS ACCEPTED');
+    if (tIsModify() || tIsStop()) {
       y += 20; doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(0, 56, 70); doc.text('TERMS AGREED TO', M, y); y += 14;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(26, 42, 36);
       document.querySelectorAll('#tSignTermsModify p').forEach(p => {
